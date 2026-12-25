@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth } from './geo.js';
 
 export const SCENES = {
-  dusk:   { top: 0x1d2540, mid: 0x6d5a78, low: 0xe8a07a, sun: 0xffc9a0, sunI: 2.6, dir: [-6, 3.4, -7], hemi: [0x8fa3d8, 0x3a2b25, .75], ground: 0x5a4a41, fog: 0xa9786c, exp: 1.0, stars: .35, env: 1.0 },
-  day:    { top: 0x2f6fb8, mid: 0x86b7dd, low: 0xdfeaf0, sun: 0xfff4e2, sunI: 3.4, dir: [5, 8, -5], hemi: [0xbfdcff, 0x8a7a66, .9], ground: 0x9a8268, fog: 0xcfdde3, exp: .92, stars: 0, env: 1.0 },
-  night:  { top: 0x05070f, mid: 0x101a30, low: 0x24375a, sun: 0x9db8ff, sunI: .9, dir: [-5, 7, -4], hemi: [0x3d5488, 0x15130f, .55], ground: 0x2b2a2c, fog: 0x18243c, exp: 1.05, stars: 1, env: .55 },
+  dusk:   { top: 0x1d2540, mid: 0x6d5a78, low: 0xe8a07a, sun: 0xffc9a0, sunI: 2.6, dir: [-6, 3.4, -7], hemi: [0xb3c0ea, 0x6a5145, 1.5], ground: 0x7a6353, fog: 0xa9786c, exp: 1.12, stars: .35, env: 1.5 },
+  day:    { top: 0x2f6fb8, mid: 0x86b7dd, low: 0xdfeaf0, sun: 0xfff4e2, sunI: 3.4, dir: [6, 8, -4], hemi: [0xd6e8ff, 0xa89880, 1.7], ground: 0x9a8268, fog: 0xcfdde3, exp: 1.0, stars: 0, env: 1.5 },
+  night:  { top: 0x05070f, mid: 0x101a30, low: 0x24375a, sun: 0x9db8ff, sunI: 1.8, dir: [5, 7, -5], hemi: [0x6d86c4, 0x25232a, 1.3], ground: 0x4a4a52, fog: 0x18243c, exp: 1.25, stars: 1, env: 1.1 },
   studio: { top: 0x26292e, mid: 0x3a3e44, low: 0x4c5157, sun: 0xffffff, sunI: 2.0, dir: [3, 9, -4], hemi: [0xe8eef5, 0x555a60, .8], ground: 0x6d7074, fog: 0x3a3e44, exp: 1.0, stars: 0, env: 1.15 },
 };
 
@@ -112,7 +112,7 @@ export class World {
     const S = SCENES[id]; this.id = id; const u = this.sky.material.uniforms;
     u.top.value.set(S.top); u.mid.value.set(S.mid); u.low.value.set(S.low); u.sun.value.set(S.sun); u.dir.value.set(...S.dir).normalize(); u.stars.value = S.stars; u.glow.value = id === 'dusk' ? 1.6 : id === 'day' ? .7 : id === 'night' ? .3 : 0;
     this.sun.color.set(S.sun); this.sun.intensity = S.sunI; this.sun.position.set(...S.dir).normalize().multiplyScalar(15);
-    this.hemi.color.set(S.hemi[0]); this.hemi.groundColor.set(S.hemi[1]); this.hemi.intensity = S.hemi[2]; this.fill.intensity = id === 'night' ? .25 : .7; this.fill.color.set(S.mid);
+    this.hemi.color.set(S.hemi[0]); this.hemi.groundColor.set(S.hemi[1]); this.hemi.intensity = S.hemi[2]; this.fill.intensity = { night: .3, day: 1.5, dusk: 1.1, studio: 1.2 }[id]; this.fill.color.set(S.mid);
     const st = id === 'studio'; this.gmat.color.set(S.ground); this.fmat.color.set(S.ground); this.smat.color.set(S.ground).multiplyScalar(1.25);
     this.gmat.roughness = this.fmat.roughness = st ? .55 : .97; this.garage.visible = st; this.hills.visible = !st;
     const low = new THREE.Color(S.low), base = new THREE.Color(S.ground).multiplyScalar(.45);
@@ -126,7 +126,7 @@ export class World {
     const card = (c, i, w, h, p) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); e.add(m); };
     const k = S.env;
     if (st) for (const z of [-4, 0, 4]) card(0xffffff, 7, 14, .9, [0, 8, z]);
-    else { card(S.sun, 5 * k, 16, 5, [-14, 7, -16]); card(0xffffff, 1.6 * k, 26, 3, [4, 20, 4]); card(S.mid, 2.2 * k, 14, 6, [18, 6, 12]); }
+    else { card(S.sun, 2.4 * k, 9, 3, [-12, 12, -15]); card(0xffffff, 1.6 * k, 26, 3, [4, 20, 4]); card(S.mid, 2.2 * k, 14, 6, [18, 6, 12]); }
     const pm = new THREE.PMREMGenerator(this.renderer), old = this.env; this.env = pm.fromScene(e, .03).texture; this.scene.environment = this.env; if (old) old.dispose(); pm.dispose();
   }
   height(x, z) { return this.type ? TERRAIN[this.type](x + this.offset, z) * this.k : 0; }
