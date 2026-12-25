@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Ford F-150 в 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>html,body{margin:0;height:100%;background:#1d2540;overflow:hidden;color:#f4f1ec;font:16px/1.4 system-ui,sans-serif}canvas{display:block;touch-action:none}
+header{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));pointer-events:none}h1{margin:0;font-size:24px}p{margin:4px 0 0;opacity:.85;max-width:300px}
+label{position:fixed;left:16px;right:16px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;background:#12161fcc;border-radius:14px;padding:10px 16px}input{flex:1;height:32px}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head>
+<body><header><h1>Ford F-150 в 3D</h1><p id="msg">Черновик: форма кузова и режимы ещё в работе.</p></header>
+<label>Разобрать <input id="ex" type="range" min="0" max="100" value="0"></label>
+<script type="module">
+import * as THREE from 'three';import {OrbitControls} from './vendor/OrbitControls.js';import {buildTruck} from './js/truck.js';import {World} from './js/world.js';
+try{const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.toneMapping=THREE.ACESFilmicToneMapping;document.body.prepend(r.domElement);
+const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(30,1,.1,400),w=new World(s,r),t=buildTruck();s.add(t.root);w.setScene('day');
+const o=new OrbitControls(c,r.domElement);o.enableDamping=true;o.target.set(0,.9,0);o.minDistance=3;o.maxDistance=30;o.maxPolarAngle=1.56;
+const fit=()=>{const a=innerWidth/innerHeight;r.setSize(innerWidth,innerHeight);c.aspect=a;c.updateProjectionMatrix()};addEventListener('resize',fit);fit();
+const d=innerWidth<innerHeight?17:10.5;c.position.set(.68,.24,-.66).normalize().multiplyScalar(d).add(o.target);
+document.getElementById('ex').oninput=e=>{const k=e.target.value/100;t.explode(k);t.root.position.y=k*.8};
+r.setAnimationLoop(()=>{o.update();r.render(s,c)});}catch(e){document.getElementById('msg').textContent='Не удалось показать 3D-модель. Нужен современный браузер с WebGL.';console.error(e)}
+</script></body></html>
