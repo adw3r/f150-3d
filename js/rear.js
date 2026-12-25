@@ -17,11 +17,13 @@ export function buildRear(c) {
   /* cargo box */
   def('box', [-1.35, 1.05, 0], .18, .56);
   for (const s of [-1, 1]) {
-    const xs = [...archStops(-2.844, BOX0, RX, .035), -2.846, XC], bot = x => Math.max(x < -2.845 ? .712 : x < -2.33 ? lerp(.455, .505, smooth(-2.33, -2.80, x)) : .462, arch(x, RX));
-    add('box', 'paint', side(s, 0, 0, bot, () => 1.350, xs, 0, { thick: .02, crisp: true }));
+    const xs = archStops(-2.844, BOX0, RX, .035), bot = x => Math.max(x < -2.33 ? lerp(.455, .505, smooth(-2.33, -2.80, x)) : .462, arch(x, RX));
+    add('box', 'paint', [side(s, 0, 0, bot, () => 1.350, xs, 0, { thick: .012, crisp: true }), side(s, 0, 0, () => .712, () => 1.350, [-2.844, -2.853, XC], 0, { thick: .012, crisp: true })]);
     add('box', 'paint', shell((u, v) => { const p = corner(1 - u, crispY(.712, 1.350, v, XC)); p[2] *= s; return p; }, [0, .02, .05, .1, .16, .22, .3, .38, .46, .54, .62, .7, .78, .84, .9, .95, .98, 1], VR, { thick: .02, from: [-2.4, 1, 0] }));
     add('box', 'paint', flare(RX, s, RX - .62, RX + .62));
-    add('box', 'black', rbox(1.83, .024, .150, .010, [(BOX0 + BOX1) / 2, 1.360, s * .880]));
+    // rail cap, flush with the body and carried round the corner
+    { const N = 24, M = 14, edge = i => i <= N ? [lerp(BOX0, XC, i / N), 0] : [0, 1 - (i - N) / M], prof = [[-.004, 0], [.0008, .001], [.0012, .006], [-.001, .012], [-.007, .016], [-.018, .0175], [-.09, .0175], [-.105, .014], [-.107, 0]];
+      add('box', 'black', shell((u, v) => { const i = Math.round(u * (N + M)), [x, t] = edge(i), [o, h] = prof[Math.round(v * (prof.length - 1))]; if (i <= N) return [x, 1.349 + h, s * (halfW(x, 1.349) + o)]; const p = corner(t, 1.349), q = corner(Math.min(1, t + .02), 1.349), w = corner(Math.max(0, t - .02), 1.349), tx = q[0] - w[0], tz = q[2] - w[2], l = Math.hypot(tx, tz) || 1, k = o < -.02 ? Math.max(o, -.03 - .07 * t) : o; return [p[0] - tz / l * k, 1.349 + h, s * (p[2] + tx / l * k)]; }, N + M, prof.length - 1, { thick: .003, from: [-2, 1.2, s * .85] })); }
     add('box', 'liner', shell((u, v) => [lerp(-1.225, -2.965, u), lerp(FLOOR, 1.352, v), s * (.828 + .006 * Math.sin(v * 9))], 2, 12, { thick: .012, from: [-2, 1, s * 2] }));
     add('box', 'liner', shell((u, v) => { const a = Math.PI * u, r = .47; return [RX + Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .6 * r, FLOOR + .234 * Math.sin(a) ** .5, s * lerp(.64, .83, v)]; }, 20, 2, { thick: .01, from: [RX, .6, s * .75] }));
     add('box', 'liner', shell((u, v) => { const a = Math.PI * u, r = .47; return [RX + Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .6 * r, FLOOR + .234 * Math.sin(a) ** .5 * v, s * .642]; }, 20, 2, { thick: .01, from: [RX, 1, s * 2] }));
@@ -42,9 +44,10 @@ export function buildRear(c) {
     const row = (i, z) => { const [k, a, x] = P[i], y = k === 'f' ? a : k === 'l' ? low(z) + a : k === 'u' ? up(z) + a : lerp(low(z) + .012, up(z) - .030, a), e = clamp((Math.abs(z) - (TG - .012)) / .012); return [XB - .002 + x + .008 * (z / TG) ** 2 + .010 * (1 - Math.sqrt(1 - e * e)), y, z]; };
     add('tailgate', 'paint', shell((u, v) => row(Math.round(v * (P.length - 1)), lerp(-TG, TG, u)), ZS, P.length - 1, { thick: .012, from: [-2, 1, 0] }), 'hinge');
     add('tailgate', 'liner', [rbox(.045, .560, 1.58, .010, [-2.930, 1.066, 0]), ...[-.48, 0, .48].map(z => rbox(.012, .38, .40, .004, [-2.919, 1.09, z]))], 'hinge');
-    add('tailgate', 'black', rbox(.105, .018, 1.606, .008, [-2.985, 1.362, 0]), 'hinge');
+    add('tailgate', 'black', rbox(.112, .017, 1.612, .008, [-2.992, 1.360, 0]), 'hinge');
+    for (const z of [-TG, TG - .005]) { const Q = P.map((p, i) => { const q = row(i, .80); return [q[0] + .0005, q[1]]; }); add('tailgate', 'paint', place(extrude([...Q, [-2.950, 1.354], [-2.950, .772]], .005), [0, 0, z]), 'hinge'); }
     // embossed name
-    add('tailgate', 'paint', place(f150(.0060), [-3.0050, .905, -.47], [0, -H, 0], [.307, .088, 1]), 'hinge');
+    add('tailgate', 'paint', place(f150(.0120), [-3.0040, .905, -.47], [0, -H, 0], [.307, .088, 1]), 'hinge');
     // handle with the camera
     add('tailgate', 'black', shell((u, v) => { const y = lerp(1.262, 1.352, v), w = lerp(.150, .215, smooth(1.262, 1.300, y)), i = clamp((y - 1.262) / .09), x = pchip([[0, .004], [.25, -.022], [.45, -.050], [.7, -.056], [.92, -.054], [1, -.044]])(i), e = Math.abs(u * 2 - 1); return [XB - .004 + x + .012 * smooth(.92, 1, e), y, (u * 2 - 1) * w]; }, [0, .02, .05, .1, .3, .5, .7, .9, .95, .98, 1], 14, { thick: .010, from: [-2, 1, 0] }), 'hinge');
     add('tailgate', 'gloss', rbox(.020, .030, .20, .008, [-3.052, 1.292, 0], [0, 0, .35]), 'hinge');

@@ -32,9 +32,16 @@ export function buildCab(c) {
       add(d, 'black', rbox(.255, .036, .026, .012, [x, 1.140, s * (halfW(x, 1.14) + .026)]), 'hinge');
       add(d, 'gloss', rbox(.12, .075, .010, .004, [x, 1.140, s * (halfW(x, 1.14) + .001)]), 'hinge');
       add(d, 'black', [-1, 1].map(k => rbox(.03, .03, .03, .008, [x + k * .11, 1.14, s * (halfW(x, 1.14) + .012)])), 'hinge');
-      add(d, 'cloth', rbox(.86, .55, .05, .02, [x + (d === F ? .38 : .30), .92, s * .895]), 'hinge');
-      add(d, 'leather', rbox(.55, .07, .09, .025, [x + (d === F ? .36 : .27), 1.00, s * .85]), 'hinge');
-      add(d, 'trim', rbox(.6, .12, .06, .02, [x + (d === F ? .38 : .30), .70, s * .87]), 'hinge');
+      // inner door panel: skin, armrest with pull, speaker, pocket
+      const x0 = d === F ? 1.10 : -.10, lim = y => d === F ? .02 : lerp(-.80, -.95, clamp((y - .75) / .3)), xm = d === F ? .56 : -.46, Z = (x, y, o) => s * (halfW(x, y) + o);
+      const pan = (a, b, y0, y1, o, mat, nu = 18, nv = 12) => add(d, mat, shell((u, v) => { const y = lerp(y0, typeof y1 === 'function' ? y1(lerp(a, b, u)) : y1, v), x = lerp(a, Math.max(b, lim(y)), u), e = Math.min(1, Math.min(u, 1 - u) * 14, Math.min(v, 1 - v) * 9); return [x, y, Z(x, y, -.050 - o * Math.sin(e * Math.PI / 2))]; }, nu, nv, { thick: .004, from: [x, 1, s * 1.4] }), 'hinge');
+      pan(x0, d === F ? .02 : -.95, .54, q => belt(q) - .004, .018, 'trim', 26, 18);
+      pan(x0 - .10, d === F ? .14 : -.80, 1.02, 1.17, .034, 'cloth');
+      add(d, 'leather', rbox(.52, .060, .095, .026, [xm - .06, .985, Z(xm, .985, -.115)], [0, 0, .04], 4), 'hinge');
+      add(d, 'plastic', [rbox(.16, .016, .060, .006, [xm + .10, 1.020, Z(xm, 1.0, -.112)], [0, 0, .04]), rbox(d === F ? .62 : .48, .115, .050, .022, [xm + .02, .665, Z(xm, .665, -.090)], [0, 0, 0], 4)], 'hinge');
+      add(d, 'chrome', rbox(.105, .022, .014, .006, [xm + .27, 1.095, Z(xm + .27, 1.095, -.092)]), 'hinge');
+      add(d, 'plastic', cyl(.082, .086, .012, 'z', [xm + (d === F ? .30 : .20), .765, Z(xm + .3, .765, -.075)], 32), 'hinge');
+      add(d, 'black', [.030, .050, .070].map(q => torus(q, .003, [xm + (d === F ? .30 : .20), .765, Z(xm + .3, .765, -.082)], [0, 0, 0], 6, 32)), 'hinge');
     }
   }
 
@@ -55,7 +62,7 @@ export function buildCab(c) {
     add('cab', 'paint', beam([[1.17, 1.30, s * .84], [.80, 1.60, s * .73], [.45, 1.80, s * .67], [.1, 1.83, s * .66], [-1.03, 1.82, s * .66]], .05, .05, 24));
   }
   const back = (z0, z1, y0, y1, nz, ny) => shell((u, v) => { const z = lerp(z0, z1, u), y = lerp(y0, y1, v); return [backX(y) + .03 * Math.max(0, (Math.abs(z) - .7) / .25) ** 2, y, z]; }, nz, ny, { thick: .02, from: [0, 1, 0] });
-  add('cab', 'paint', [back(-.93, .93, .52, 1.385, 16, 8), back(-.668, .668, 1.822, 1.905, 14, 3), ...[-1, 1].map(s => shell((u, v) => { const y = lerp(1.38, 1.83, v), z = lerp(lerp(.835, .652, (y - 1.385) / .44), halfW(backX(y), y) - .045, u); return [backX(y) + .004, y, s * z]; }, 3, 8, { thick: .02, from: [0, 1, 0] }))]);
+  add('cab', 'paint', [back(-.93, .93, .52, 1.385, 16, 8), back(-.668, .668, 1.822, 1.905, 14, 3), ...[-1, 1].map(s => shell((u, v) => { const y = lerp(1.38, 1.83, v), z = lerp(halfW(backX(y), y) - .062, halfW(backX(y), y) - .045, u); return [backX(y) + .004, y, s * z]; }, 3, 8, { thick: .02, from: [0, 1, 0] }))]);
   add('cab', 'black', [box(.03, .80, 1.62, [1.22, .95, 0]), box(.36, .03, 1.5, [1.38, 1.30, 0]),
     shell((u, v) => { const z = (u * 2 - 1) * .845, g = glassP(clamp(z / .80, -1, 1), 0); return [lerp(cowlX(z) + .03, g[0] - .02, v), lerp(1.385, g[1] - .006, v) - .02 * (z / .85) ** 2, z]; }, 24, 3, { thick: .03, from: [1.4, 0, 0] })]);
   add('cab', 'clear', rbox(.030, .034, .42, .008, [-1.085, 1.915, 0]));
@@ -69,7 +76,7 @@ export function buildCab(c) {
   add('windshield', 'glass', shell((u, v) => glassP((u * 2 - 1) * .975, v), 20, 12, { thick: .006, from: [0, 1, 0] }));
   add('windshield', 'black', [shell((u, v) => glassP((u * 2 - 1) * .975, lerp(0, .05, v), .003), 20, 1, { thick: .008, from: [0, 1, 0] }), shell((u, v) => glassP((u * 2 - 1) * .975, lerp(.965, 1, v), .003), 20, 1, { thick: .008, from: [0, 1, 0] }), rbox(.04, .06, .25, .015, [.66, 1.755, 0], [0, 0, -.25]), rbox(.12, .06, .14, .015, [.80, 1.80, 0], [0, 0, -.6])]);
   def('backglass', [-.75, 2.35, 0], .26, .54);
-  add('backglass', 'glassDark', shell((u, v) => { const y = lerp(1.385, 1.826, v), z = lerp(-1, 1, u) * lerp(.845, .662, v); return [backX(y) + .001, y, z]; }, 6, 6, { thick: .006, from: [0, 1, 0] }));
+  add('backglass', 'glassDark', shell((u, v) => { const y = lerp(1.385, 1.826, v), z = lerp(-1, 1, u) * (halfW(backX(y), y) - .056); return [backX(y) + .001, y, z]; }, 6, 6, { thick: .006, from: [0, 1, 0] }));
   add('backglass', 'black', [-.24, .24].map(z => rod([backX(1.385) - .006, 1.385, z], [backX(1.80) - .006, 1.80, z], .007)));
   def('wipers', [1.35, 1.65, 0], .20, .46);
   for (const [z0, z1, hh] of [[-.62, .02, .115], [.08, .62, .10]]) {
