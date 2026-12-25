@@ -15,7 +15,7 @@ export function buildFront(c) {
   add('hood', 'paint', shell((u, v) => hoodP(u, v * 2 - 1), HU, HV, { thick: .016, from: [2, 0, 0] }), 'hinge');
   // folded lower edge of the lip
   add('hood', 'paint', shell((u, v) => { const z = lerp(-.780, .780, u), a = Math.abs(z); return fp(z < 0 ? -1 : 1, a, lipY(a) - .001 - .002 * v, -.030 * v); }, 60, 2, { thick: .003, from: [2, 2, 0] }), 'hinge');
-  add('hood', 'black', shell((u, v) => { const p = hoodP(lerp(.10, .90, u), (v * 2 - 1) * .86); p[1] -= .035; return p; }, 6, 8, { thick: .012, from: [2, 0, 0] }), 'hinge');
+  add('hood', 'black', shell((u, v) => { const p = hoodP(lerp(.10, .84, u), (v * 2 - 1) * .80); p[1] -= .045; return p; }, 6, 8, { thick: .012, from: [2, 0, 0] }), 'hinge');
 
   /* fenders: one skin from the wheel opening round the corner to the inner edge of the lamp */
   const Z0 = .674;                                                   // where the chin takes over
@@ -96,6 +96,11 @@ export function buildFront(c) {
       return shell((u, v) => { const p = A[Math.round(u * n) % n], [k, h] = K[Math.round(v * (K.length - 1))]; return ls(s, lerp(cen[0], p[0], k), lerp(cen[1], p[1], k), -.010 + (h > -.1 ? h : h * dep)); }, n, K.length - 1, { thick: .002, from: [1.4, 1, 0], open: true }); };
     const U = quad(.692, .864, .868, 1.029, 1.143, .016), D = quad(.692, .846, .862, .843, .968, .016);
     add('lightsF', 'reflector', [bowl(U, .040), bowl(D, .040)]);
+    // faceted back of each bowl, bulb with its shield
+    for (const [Q, zb] of [[U, .782], [D, .772]]) { const y0 = Math.min(...Q.map(p => p[1])), y1 = Math.max(...Q.map(p => p[1])), ed = y => { let lo = 9, hi = -9; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length]; if ((p[1] <= y) === (q[1] <= y)) return; const z = lerp(p[0], q[0], (y - p[1]) / (q[1] - p[1])); lo = Math.min(lo, z); hi = Math.max(hi, z); }); return [lo, hi]; }, n = 14;
+      add('lightsF', 'reflector', shell((u, v) => { const y = lerp(y0, y1, .09 + .82 * v), [p, q] = ed(clamp(y, y0 + .02, y1 - .02)), k = lerp(.07, .93, u), side2 = (k - .5) * 2, i = Math.floor(u * n * .9999), t = u * n - i; return ls(s, lerp(p, q, k), y, -.046 + .030 * side2 * side2 + .010 * (v * 2 - 1) ** 2 + .0045 * (i % 2 ? t : 1 - t)); }, lin(0, 1, n * 2).flatMap((x, i, A) => i % 2 || !i || i === A.length - 1 ? [x] : [x - .0005, x + .0005]), 6, { thick: .002, from: [1.4, 1, 0], open: true }));
+      const yb = (y0 + y1) / 2 + .004, p0 = ls(s, sOf(zb), yb, -.040), p1 = ls(s, sOf(zb), yb, -.012), p2 = ls(s, sOf(zb), yb, -.006);
+      add('lightsF', 'chrome', rod(p0, p1, .017, 20)); add('lightsF', 'lamp', ball(.0125, p2, [.6, 1, 1])); add('lightsF', 'chrome', rbox(.012, .006, .060, .002, ls(s, sOf(zb), yb - .022, -.020), [0, -s * .5, 0])); }
     // plates between the bowls: the bezel itself
     { const g = fill(.003, -.012, .002); const cut = [U, D].reduce((m, Q) => { const c2 = Q.map(([a, y]) => { const p = ls(1, a, y, -.012); return [p[2], p[1]]; }); return cutLoop(m, c2); }, g); add('lightsF', 'housing', cut); }
     // amber turn signal band
@@ -105,7 +110,6 @@ export function buildFront(c) {
       add('lightsF', 'guide', shell((u, v) => { const p = cv.getPoint(u), t = cv.getTangent(u), k = v * 2 - 1, h = w(u); return ls(s, p.x - t.y * k * h, p.y + t.x * k * h, -.010 + .006 * Math.sqrt(1 - k * k * .98)); }, 70, 8, { thick: .003, from: [1.5, 1, 0] })); }
     // amber side marker, on the flank
     add('lightsF', 'amber', shell((u, v) => { const y = lerp(.978, 1.136, v), t = (y - .978) / .158, back = lerp(.228, .276, t ** .75), front = lerp(.196, .236, t ** .8), x = 2.560 - lerp(front, back, u), z = halfW(x, y); return fp(s, z, y, -.006 + .003 * Math.sin(u * Math.PI)); }, 8, 12, { thick: .003, from: [1.5, 1, 0] }));
-    for (const [z, y, r] of [[.782, 1.088, .013], [.775, .905, .012]]) { add('lightsF', 'lamp', ball(r, fp(s, z, y, -.030))); add('lightsF', 'chrome', ball(r * .8, fp(s, z, y, -.014), [.6, 1, 1])); }
     // wing over the grille panel
     { const W = roundPoly([[S(.553), 1.178], [S(.600), 1.146], [S(.680), 1.144], [S(.680), 1.179]], [.004, .02, .002, .002], 6), wing = (Q, off, th) => { const ys = Q.map(p => p[1]), a0 = Math.min(...ys), a1 = Math.max(...ys), at = y => { let lo = 9, hi = -9; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length]; if ((p[1] <= y) === (q[1] <= y)) return; const z = lerp(p[0], q[0], (y - p[1]) / (q[1] - p[1])); lo = Math.min(lo, z); hi = Math.max(hi, z); }); return [lo, hi]; }; return shell((u, v) => { const y = lerp(a0 + 1e-4, a1 - 1e-4, v), [a, b] = at(y); return ls(s, lerp(a, b, u), y, off); }, 14, 8, { thick: th, from: [1.5, 1, 0] }); };
       add('lightsF', 'gloss', wing(W.map(([a, y]) => [a - .001, y - .003]), -.001, .010)); add('lightsF', 'housing', wing(W.map(([a, y], i, A) => [a + .004, lerp(1.1625, y, .82)]), .003, .006)); }
@@ -116,14 +120,14 @@ export function buildFront(c) {
   /* front bumper, XL: moulded black, stepped ends, trapezoid air slots */
   def('bumperF', [1.15, -.12, 0], .0, .28);
   {
-    const yR = z => { z = Math.abs(z); return lerp(lerp(.784, .636, smooth(.475, .635, z)), .729, smooth(.835, .900, z)); }; // ridge
+    const yR = z => { z = Math.abs(z); return lerp(lerp(.786, .628, smooth(.470, .630, z)), .729, smooth(.835, .900, z)); }; // ridge
     const ZM = .984, bz = [0, .10, .20, .30, .38, .44, .47, .49, .51, .53, .55, .57, .59, .61, .63, .65, .70, .75, .79, .82, .835, .85, .865, .88, .895, .91, .925, .94, .95, .96, .968, .975, .980, ZM], us = [...bz.slice(1).reverse().map(z => -z), ...bz].map(z => (z / ZM + 1) / 2);
     const arcs = (y, r, a0, a1, o, n = 7) => Array.from({ length: n }, (_, i) => { const a = lerp(a0, a1, i / (n - 1)); return [y + r * Math.sin(a), o - r * (1 - Math.cos(a))]; });
     const low = y => -.030 * smooth(.62, .50, y);                    // the face tucks back towards the foot
     const face = prof => shell((u, v) => { const z = (u * 2 - 1) * ZM, q = prof(z), [y, o] = q[Math.round(v * (q.length - 1))]; return zp(z, y, o, planB); }, us, prof(0).length - 1, { thick: .010, from: [1.5, .7, 0] });
-    add('bumperF', 'bumper', face(z => { const t = yR(z), m = [.548, .575, .60, .62].map(y => Math.min(y, lerp(.548, t - .024, (y - .548) / .10))); return [[.505, -.110], [.512, -.050], ...arcs(.533, .016, -H, 0, low(.53)), ...m.map(y => [y, low(y)]), [t - .021, low(t - .02)], ...arcs(t - .017, .017, .25, H, low(t)), [t, -.030], [t - .001, -.070]]; }));
+    add('bumperF', 'bumper', face(z => { const t = yR(z), m = [.548, .575, .60, .62].map(y => Math.min(y, lerp(.548, t - .050, (y - .548) / .10))); return [[.505, -.110], [.512, -.050], ...arcs(.533, .016, -H, 0, low(.53)), ...m.map(y => [y, low(y)]), [t - .046, low(t - .02)], [t - .040, .004], [t - .034, .0095], [t - .026, .0115], [t - .018, .0105], [t - .010, .006], [t - .004, -.001], [t, -.012], [t, -.034], [t - .002, -.075]]; }));
     // recessed panel between the step and the fender, and the gap behind the middle
-    for (const s of [-1, 1]) add('bumperF', 'plastic', [flat(z => .47 * s, () => .955 * s, .600, .737, -.030, 30, 3, .012, planB), pad(s, y => lerp(.690, .600, (y - .650) / .066), y => lerp(.822, .858, (y - .650) / .066), .650, .716, -.024, .006, .010, planB)]);
+    for (const s of [-1, 1]) add('bumperF', 'plastic', [flat(z => .47 * s, () => .955 * s, .590, .737, -.046, 30, 3, .012, planB), pad(s, y => lerp(.690, .600, (y - .650) / .066), y => lerp(.822, .858, (y - .650) / .066), .654, .716, -.039, .006, .010, planB)]);
     add('bumperF', 'black', flat(-.56, .56, .700, .800, -.060, 40, 2, .015, planB));
     // lower valance
     add('bumperF', 'plastic', shell((u, v) => { const z = lerp(-.955, .955, u), P = [[.515, -.050], [.490, -.040], [.455, -.052], [.435, -.074], [.40, -.090], [.352, -.105], [.342, -.120], [.342, -.18]], [y, o] = P[Math.round(v * 7)], up = .030 * smooth(.60, .95, Math.abs(z)) * (y < .45 ? 1 : 0); return zp(z, y + up, o, planB); }, lin(0, 1, 60), 7, { thick: .010, from: [1.5, .7, 0] }));

@@ -20,14 +20,14 @@ export function buildCab(c) {
     add(F, 'glassDark', side(s, 0, 0, belt, topG, [1.15, 1.05, .95, .85, .75, .65, .6, .55, .5, .46, .42, .38, .3, .2, .08], 8, { thick: .004, off: -.012 }), 'hinge');
     add(F, 'gloss', [side(s, 1.15, -.028, x => belt(x) - .006, x => belt(x) + .014, 30, 1, { thick: .02, off: .003 }), side(s, 0, 0, x => topG(x) - .012, x => topG(x) + .004, xf.slice(1), 1, { thick: .02, off: .002 })], 'hinge');
     // rear door
-    const rb = x => belt(x) + .055 * smooth(-.78, -.905, x) ** 2, rt = x => 1.808 - .035 * smooth(-.84, -.905, x) ** 2;
+    const rb = x => belt(x) + .085 * smooth(-.72, -.93, x) ** 1.8, rt = x => 1.808 - .13 * smooth(-.76, -.95, x) ** 2;
     add(R, 'paint', side(s, 0, 0, lo, belt, lin(-.040, -1.019, 30), 0, { thick: .05, crisp: true }), 'hinge');
     add(R, 'paint', side(s, 0, 0, rt, x => 1.864 - .030 * smooth(-.94, -1.019, x) ** 2, lin(-.040, -1.019, 18), 2, { thick: .035 }), 'hinge');
     add(R, 'gloss', side(s, -.040, -.154, belt, () => 1.808, 2, 8, { thick: .035, off: .001 }), 'hinge');
     add(R, 'paint', side(s, -.890, -1.019, belt, rt, 4, 8, { thick: .035 }), 'hinge');
-    add(R, 'paint', side(s, 0, 0, x => belt(x) - .002, rb, lin(-.76, -.92, 8), 2, { thick: .03 }), 'hinge');
-    add(R, 'glassDark', side(s, -.150, -.905, belt, rt, 12, 8, { thick: .004, off: -.012 }), 'hinge');
-    add(R, 'gloss', [side(s, -.042, -.90, x => rb(x) - .006, x => rb(x) + .014, 20, 1, { thick: .02, off: .003 }), side(s, -.05, -.90, x => rt(x) - .012, x => rt(x) + .004, 14, 1, { thick: .02, off: .002 })], 'hinge');
+    add(R, 'paint', side(s, 0, 0, x => belt(x) - .002, rb, lin(-.70, -.91, 12), 2, { thick: .03 }), 'hinge');
+    add(R, 'glassDark', side(s, -.150, -.893, belt, rt, 24, 8, { thick: .004, off: -.012 }), 'hinge');
+    add(R, 'gloss', [side(s, -.042, -.90, x => rb(x) - .006, x => rb(x) + .014, 34, 1, { thick: .02, off: .003 }), side(s, -.05, -.90, x => rt(x) - .012, x => rt(x) + .004, 34, 1, { thick: .02, off: .002 })], 'hinge');
     for (const [d, x] of [[F, .165], [R, -.810]]) {
       add(d, 'black', rbox(.255, .036, .026, .012, [x, 1.140, s * (halfW(x, 1.14) + .026)]), 'hinge');
       add(d, 'gloss', rbox(.12, .075, .010, .004, [x, 1.140, s * (halfW(x, 1.14) + .001)]), 'hinge');
@@ -55,11 +55,11 @@ export function buildCab(c) {
     add('cab', 'paint', beam([[1.17, 1.30, s * .84], [.80, 1.60, s * .73], [.45, 1.80, s * .67], [.1, 1.83, s * .66], [-1.03, 1.82, s * .66]], .05, .05, 24));
   }
   const back = (z0, z1, y0, y1, nz, ny) => shell((u, v) => { const z = lerp(z0, z1, u), y = lerp(y0, y1, v); return [backX(y) + .03 * Math.max(0, (Math.abs(z) - .7) / .25) ** 2, y, z]; }, nz, ny, { thick: .02, from: [0, 1, 0] });
-  add('cab', 'paint', [back(-.93, .93, .52, 1.385, 16, 8), back(-.70, .70, 1.805, 1.915, 14, 3), ...[-1, 1].map(s => shell((u, v) => { const y = lerp(1.38, 1.83, v), z = lerp(.665, halfW(backX(y), y) - .045, u); return [backX(y) + .004, y, s * z]; }, 3, 8, { thick: .02, from: [0, 1, 0] }))]);
+  add('cab', 'paint', [back(-.93, .93, .52, 1.385, 16, 8), back(-.668, .668, 1.822, 1.905, 14, 3), ...[-1, 1].map(s => shell((u, v) => { const y = lerp(1.38, 1.83, v), z = lerp(lerp(.835, .652, (y - 1.385) / .44), halfW(backX(y), y) - .045, u); return [backX(y) + .004, y, s * z]; }, 3, 8, { thick: .02, from: [0, 1, 0] }))]);
   add('cab', 'black', [box(.03, .80, 1.62, [1.22, .95, 0]), box(.36, .03, 1.5, [1.38, 1.30, 0]),
     shell((u, v) => { const z = (u * 2 - 1) * .845, g = glassP(clamp(z / .80, -1, 1), 0); return [lerp(cowlX(z) + .03, g[0] - .02, v), lerp(1.385, g[1] - .006, v) - .02 * (z / .85) ** 2, z]; }, 24, 3, { thick: .03, from: [1.4, 0, 0] })]);
-  add('cab', 'trim', box(.06, .04, .34, [-1.02, 1.945, 0]));
-  add('cab', 'red', box(.012, .024, .30, [-1.073, 1.925, 0]));
+  add('cab', 'clear', rbox(.030, .034, .42, .008, [-1.085, 1.915, 0]));
+  add('cab', 'red', rbox(.032, .036, .13, .008, [-1.0865, 1.915, 0]));
   add('cab', 'paint', place(extrude([[0, 0], [.14, 0], [.05, .055], [.02, .058]], .012, [], .004), [-.86, 1.950, -.006]));
   add('cab', 'black', box(.012, .80, 1.70, [CAB - .004, .95, 0]));
   add('cab', 'cloth', shell((u, v) => { const p = roofP(lerp(.08, .97, u), (v * 2 - 1) * .86); p[1] -= .055; return p; }, 8, 10, { thick: .01, from: [-.3, 1, 0] }));
@@ -69,7 +69,7 @@ export function buildCab(c) {
   add('windshield', 'glass', shell((u, v) => glassP((u * 2 - 1) * .975, v), 20, 12, { thick: .006, from: [0, 1, 0] }));
   add('windshield', 'black', [shell((u, v) => glassP((u * 2 - 1) * .975, lerp(0, .05, v), .003), 20, 1, { thick: .008, from: [0, 1, 0] }), shell((u, v) => glassP((u * 2 - 1) * .975, lerp(.965, 1, v), .003), 20, 1, { thick: .008, from: [0, 1, 0] }), rbox(.04, .06, .25, .015, [.66, 1.755, 0], [0, 0, -.25]), rbox(.12, .06, .14, .015, [.80, 1.80, 0], [0, 0, -.6])]);
   def('backglass', [-.75, 2.35, 0], .26, .54);
-  add('backglass', 'glassDark', shell((u, v) => { const y = lerp(1.385, 1.808, v), z = lerp(-1, 1, u) * lerp(.70, .665, v); return [backX(y) + .002, y, z]; }, 6, 3, { thick: .006, from: [0, 1, 0] }));
+  add('backglass', 'glassDark', shell((u, v) => { const y = lerp(1.385, 1.826, v), z = lerp(-1, 1, u) * lerp(.845, .662, v); return [backX(y) + .001, y, z]; }, 6, 6, { thick: .006, from: [0, 1, 0] }));
   add('backglass', 'black', [-.24, .24].map(z => rod([backX(1.385) - .006, 1.385, z], [backX(1.80) - .006, 1.80, z], .007)));
   def('wipers', [1.35, 1.65, 0], .20, .46);
   for (const [z0, z1, hh] of [[-.62, .02, .115], [.08, .62, .10]]) {
@@ -80,10 +80,10 @@ export function buildCab(c) {
   def('mirrors', [.15, .15, 0], .0, .22);
   for (const s of [-1, 1]) {
     const w = s > 0 ? 'R' : 'L'; node('mirrors', w, [0, 0, 0]);
-    add('mirrors', 'gloss', rbox(.125, .205, .235, .045, [.955, 1.415, s * 1.105], [0, s * -.12, 0], 5), w);
-    add('mirrors', 'black', [rbox(.10, .045, .20, .018, [.985, 1.318, s * 1.02]), side(s, 1.146, .985, () => 1.262, x => Math.min(1.40, topG(x) - .004), 4, 3, { thick: .02, off: .003 })], w);
-    add('mirrors', 'disc', rbox(.006, .165, .190, .002, [.894, 1.415, s * 1.105], [0, s * -.12, 0]), w);
-    add('mirrors', 'amber', rbox(.03, .012, .12, .005, [1.010, 1.43, s * 1.13], [0, s * -.25, 0]), w);
+    add('mirrors', 'gloss', rbox(.125, .188, .235, .045, [.955, 1.372, s * 1.105], [0, s * -.12, 0], 5), w);
+    add('mirrors', 'black', [rbox(.10, .045, .20, .018, [.985, 1.300, s * 1.02]), side(s, 1.146, .985, () => 1.262, x => Math.min(1.40, topG(x) - .004), 4, 3, { thick: .02, off: .003 })], w);
+    add('mirrors', 'disc', rbox(.006, .148, .190, .002, [.894, 1.372, s * 1.105], [0, s * -.12, 0]), w);
+    add('mirrors', 'amber', rbox(.03, .012, .12, .005, [1.012, 1.385, s * 1.13], [0, s * -.25, 0]), w);
   }
   def('steps', [0, -.30, 0], .04, .26);
   both('steps', 'black', [rbox(2.20, .045, .13, .02, [.02, .385, .955]), box(2.0, .006, .09, [.02, .409, .96])]);
