@@ -14,10 +14,9 @@ const CAB = -1.155, BOX0 = -1.171, BOX1 = -2.995, FLOOR = 0.831, RAIL = 1.360;
    Side, front and plan outlines were measured off published elevation drawings of this truck
    (scaled by the 3694 mm wheelbase) and checked against photographs. */
 const ARW = 0.475, ARB = 0.47, ARH = 0.512, ARN = 2.35;            // wheel opening: half width, base, height
-const ratio = (x, y, xc) => ((Math.abs(x - xc) / ARW) ** ARN + (Math.max(0, y - ARB) / ARH) ** ARN) ** (1 / ARN);
-const arch = (x, xc) => { const d = Math.abs(x - xc) / ARW; return d >= 1 ? -9 : ARB + ARH * (1 - d ** ARN) ** (1 / ARN); };
+export const arch = (x, xc) => { const d = Math.abs(x - xc) / ARW; return d >= 1 ? -9 : ARB + ARH * (1 - d ** ARN) ** (1 / ARN); };
 const planX = z => 2.745 - 0.177 * z * z - 0.285 * Math.max(0, (z - 0.55) / 0.4) ** 2.08;
-const planB = z => 2.803 - 0.19 * z * z - 0.27 * Math.max(0, (z - 0.55) / 0.4) ** 2.2;
+export const planB = z => 2.803 - 0.19 * z * z - 0.27 * Math.max(0, (z - 0.55) / 0.4) ** 2.2;
 const planZ = x => { let a = 0, b = 1.3; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; planX(m) > x ? a = m : b = m; } return a; };
 const shoulder = x => 1.204 - 0.013 * x;                          // the long crease above the door handles
 export function halfW(x, y) {
@@ -51,8 +50,6 @@ const topG = x => Math.min(1.808, 1.810 - Math.max(0, x - 0.440) * 0.575) - 0.01
 const pillarX = y => 0.505 + (1.867 - y) / 0.70;
 const backX = y => CAB + 0.010 + 0.075 * smooth(1.30, 1.95, y);
 
-// levels that follow the creases so the edges stay crisp
-const LV = [0, .035, .07, .22, .36, .42, .46, .5, .56, .64, .72, .80, .84, .88, .905, .92, .94, .97, 1];
 const crispY = (bot, top, v, x) => { // spend rows near the lower crease and the shoulder
   const ys = shoulder(x), K = [0, .10, .16, .20, .26, .5, .72, .80, .86, .90, 1], Y = [bot, lerp(bot, .74, .8), .742, .755, .80, .95, ys - .10, ys - .045, ys - .008, ys + .006, top];
   for (let i = 1; i < Y.length; i++) Y[i] = Math.max(Y[i], bot + i * 1e-4); for (let i = Y.length - 2; i >= 0; i--) Y[i] = Math.min(Y[i], top - (Y.length - 1 - i) * 1e-4);
@@ -84,13 +81,13 @@ const front = (s, z0, z1, y0, y1, nz, ny, off = 0, o = {}) => shell((u, v) => {
 }, nz, ny, { thick: o.thick ?? 0.02, from: [0, 1, 0] });
 
 const roofZ = x => 0.728 - 0.063 * smooth(0.40, 0.80, x);
-const roofP = (u, v) => {
+export const roofP = (u, v) => {
   const a = Math.abs(v), x = lerp(0.80 - 0.055 * v * v, -1.085, u);
   const yc = x > 0 ? 1.961 - 0.012 * (x / .32) ** 2 * (x < .32 ? 1 : 0) - (x >= .32 ? .012 + .165 * (x - .32) + .06 * (x - .32) ** 2 : 0) + (x >= .32 ? .0 : 0) : 1.961 - 0.016 * (x / 0.9) ** 2 - 0.05 * smooth(-.94, -1.12, x);
   const ye = 1.868 - 0.010 * smooth(.5, .8, x);
   return [x, ye + (yc - ye) * (1 - a ** 7) ** 0.5, v * roofZ(x)];
 };
-const glassP = (v, h, off = 0) => {
+export const glassP = (v, h, off = 0) => {
   const bx = 1.460 - 0.19 * v * v, by = 1.420 - 0.030 * v * v, bz = 0.800, tx = 0.795 - 0.055 * v * v, ty = 1.880 - 0.022 * v * v, tz = 0.655;
   const bow = Math.sin(h * Math.PI) * 0.018;
   return [lerp(bx, tx, h) + bow * 0.55 + off * 0.55, lerp(by, ty, h) + bow + off, v * lerp(bz, tz, h)];
@@ -104,6 +101,10 @@ export function makeMaterials() {
     black: S({ color: 0x101214, roughness: 0.62, metalness: 0.1 }),
     gloss: S({ color: 0x07080a, roughness: 0.16, metalness: 0.4 }),
     trim: S({ color: 0x24272b, roughness: 0.75 }),
+    plastic: S({ color: 0x1c1d1f, roughness: 0.62, metalness: 0.05 }),
+    bumper: S({ color: 0x18191b, roughness: 0.58, metalness: 0.08 }),
+    reflector: S({ color: 0xe9edf1, roughness: 0.16, metalness: 1, envMapIntensity: 1.25, side: THREE.DoubleSide }),
+    guide: S({ color: 0xf4f8fb, roughness: 0.25, emissive: 0xeaf4ff, emissiveIntensity: 0.35 }),
     rubber: S({ color: 0x141414, roughness: 0.94 }),
     chrome: S({ color: 0xdfe3e8, roughness: 0.13, metalness: 1 }),
     alu: S({ color: 0xaeb4ba, roughness: 0.36, metalness: 0.9 }),
@@ -123,13 +124,13 @@ export function makeMaterials() {
     carpet: S({ color: 0x1a1b1d, roughness: 1 }),
     liner: S({ color: 0x1b1d1f, roughness: 0.9 }),
     red: S({ color: 0x8e0d12, roughness: 0.2, emissive: 0xff1a1a, emissiveIntensity: 0.25 }),
-    amber: S({ color: 0xd8791a, roughness: 0.3, emissive: 0xff8a1a, emissiveIntensity: 0.15 }),
+    amber: S({ color: 0xe06a0c, roughness: 0.3, emissive: 0xff6a00, emissiveIntensity: 0.12 }),
     drl: S({ color: 0xffffff, roughness: 0.3, emissive: 0xeaf4ff, emissiveIntensity: 1.6 }),
     lamp: S({ color: 0xdfe8f2, roughness: 0.08, metalness: 0.3, emissive: 0xf2f7ff, emissiveIntensity: 0.25 }),
     screen: S({ color: 0x0a1420, roughness: 0.2, emissive: 0x3f7fb8, emissiveIntensity: 0.7 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x1c2b30, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.42, envMapIntensity: .8, side: THREE.DoubleSide, depthWrite: false }),
     glassDark: new THREE.MeshPhysicalMaterial({ color: 0x0a1012, roughness: 0.05, transparent: true, opacity: 0.78, envMapIntensity: .55, side: THREE.DoubleSide, depthWrite: false }),
-    lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.16, clearcoat: 1, depthWrite: false }),
+    lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.13, envMapIntensity: 1.3, depthWrite: false }),
     orange: S({ color: 0xd8641c, roughness: 0.5 }),
     rope: S({ color: 0x8c2f22, roughness: 0.9 }),
     letters: S({ color: 0xc9cfd6, roughness: 0.25, metalness: 0.9 }),
@@ -171,6 +172,11 @@ function rimGeo(style) {                                           // outer face
       hub.push(place(g, [0, 0, .052], [0, 0, a]));
     }
     hub.push(cyl(.078, .088, .045, 'z', [0, 0, .062], 36), cyl(.034, .038, .022, 'z', [0, 0, .094], 28));
+  } else if (style === 'steel') { // stamped wheel with eight oval holes
+    const face = r => r < .085 ? .050 : r < .11 ? lerp(.050, .030, (r - .085) / .025) : r < .165 ? lerp(.030, .062, (r - .11) / .055) : lerp(.062, .020, (r - .165) / (R - .03 - .165));
+    hub.push(shell((u, v) => { const a = u * Math.PI * 2, r = lerp(.03, R - .03, v); return [Math.cos(a) * r, Math.sin(a) * r, face(r)]; }, 64, 16, { thick: .008, from: [0, 0, -1] }));
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .39; B.push(shell((u, v) => { const t = u * Math.PI * 2, x = .163 + Math.cos(t) * .016 * v, y = Math.sin(t) * .034 * v, r = Math.hypot(x, y), k = Math.cos(a), q = Math.sin(a); return [x * k - y * q, x * q + y * k, face(r) + .0015]; }, 20, 2, { thick: .002, from: [0, 0, -1] })); }
+    hub.push(cyl(.047, .052, .040, 'z', [0, 0, .062], 32));
   } else if (style === 'sport') {
     for (let i = 0; i < 5; i++) {
       const g = extrude([[.04, -.045], [.04, .045], [.13, .026], [R - .006, .058], [R - .006, .030], [.165, .004], [.165, -.004], [R - .006, -.030], [R - .006, -.058], [.13, -.026]], .026, [], .004);
@@ -186,7 +192,7 @@ function rimGeo(style) {                                           // outer face
     hub.push(...ring);
   }
   L.push(...hub);
-  const nuts = []; for (let i = 0; i < 6; i++) nuts.push(cyl(.0105, .0105, .028, 'z', [Math.cos(i * Math.PI / 3 + .3) * .056, Math.sin(i * Math.PI / 3 + .3) * .056, .092], 6));
+  const nuts = []; for (let i = 0; i < 6; i++) nuts.push(cyl(.0105, .0105, .028, 'z', [Math.cos(i * Math.PI / 3 + .3) * (style === 'steel' ? .070 : .056), Math.sin(i * Math.PI / 3 + .3) * (style === 'steel' ? .070 : .056), style === 'steel' ? .056 : .092], 6));
   return [merge(L), merge(nuts), merge(B)];
 }
 export const TYRES = { stock: { d: 816.6, w: .275, n: '275/65 R18' }, t33: { d: 838, w: .285, n: '33"' }, t35: { d: 889, w: .315, n: '35"' }, t37: { d: 940, w: .32, n: '37"' } };
@@ -216,7 +222,7 @@ export function buildTruck() {
   add('hood', 'paint', shell((u, v) => hoodP(u, v * 2 - 1), [0, .02, .05, .08, .12, .16, .24, .32, .4, .5, .6, .7, .78, .84, .88, .91, .94, .96, .98, .99, 1], HV, { thick: .022, from: [2, 0, 0] }), 'hinge');
   add('hood', 'black', shell((u, v) => { const p = hoodP(lerp(.10, .93, u), (v * 2 - 1) * .88); p[1] -= .035; return p; }, 6, 8, { thick: .012, from: [2, 0, 0] }), 'hinge');
 
-  const zEndL = y => lerp(.862, .966, clamp((y - .846) / .372) ** .9);
+  const zEndL = y => lerp(.862, .966, clamp((y - .860) / .352) ** .9);
   const archLine = (xc, s, x0, x1, r0, r1, w0, w1, mat) => { // strip that follows the wheel opening
     const n = 56, P = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n, c = Math.cos(a), q = Math.sin(a), e = 2 / ARN; const x = xc + ARW * Math.sign(c) * Math.abs(c) ** e, y = ARB + ARH * Math.abs(q) ** e; if (x > x0 && x < x1) P.push([x, y]); }
     const N = P.length - 1;
@@ -230,16 +236,17 @@ export function buildTruck() {
   for (const s of [-1, 1]) {
     const id = s < 0 ? 'fenderL' : 'fenderR';
     def(id, [.12, .05, s * .95], .06, .36);
-    const xs = [...[2.606, 2.595, 2.58, 2.565, 2.55, 2.53, 2.51, 2.49, 2.47, 2.45, 2.43, 2.41, 2.39, 2.365, 2.345], ...archStops(1.202, 2.325, FX, .035)];
-    const vv = [...VR.map(v => v * .72), .75, .79, .83, .87, .91, .95, .98, 1];
-    const f = (u, v) => {
-      const x = lerp(xs[0], xs[xs.length - 1], u), e = hoodEdge(clamp(x, 1.425, 2.60)), yS = e[1] - .055;
-      const bot = Math.max(x > 2.30 ? .772 : .462, arch(x, FX)), zE = Math.abs(e[2]) + .004;
-      if (v <= .72) { const y = crispY(bot, yS, v / .72, x); return [x, y, s * halfW(x, y)]; }
-      const a = (v - .72) / .28 * Math.PI / 2, zs = halfW(x, yS);
-      return [x, yS + .052 * Math.sin(a), s * (zE + Math.max(.002, zs - zE) * Math.cos(a))];
-    };
-    add(id, 'paint', shell(f, xs.map(x => (x - xs[0]) / (xs[xs.length - 1] - xs[0])), vv, { thick: .016, from: [1.8, .9, 0], nrm: (u, v) => { if (v > .721) return null; const p = f(u, v); return p[0] > 2.22 ? null : sideN(s, p[0], p[1]); } }));
+    const xs = [...[2.606, 2.59, 2.57, 2.55, 2.53, 2.51, 2.49, 2.47, 2.45, 2.42, 2.39, 2.36, 2.34], ...archStops(1.202, 2.325, FX, .035)], x9 = xs[xs.length - 1], US = xs.map(x => (x - xs[0]) / (x9 - xs[0])), ux = u => lerp(xs[0], x9, u);
+    const LY0 = .853, LY1 = 1.219, floorY = x => Math.max(x > 2.30 ? .772 : .462, arch(x, FX));
+    const topEdge = x => { const e = hoodEdge(clamp(x, 1.425, 2.60)); return [e[1] - .055, Math.abs(e[2]) + .004]; };
+    const N = f => (u, v) => { const p = f(u, v); return sideN(s, p[0], p[1]); };
+    // below the lamp, round it, and above it with the roll into the hood
+    const lampX = y => planX(zEndL(y)) - .007 + 0.0, squeeze = (x, y) => x > 2.15 ? 2.15 + (x - 2.15) * (lampX(y) - 2.15) / (2.606 - 2.15) : x;
+    const f2 = (u, v) => { let x = ux(u), b = Math.max(LY0, floorY(Math.min(x, 2.31))); for (let k = 0; k < 3; k++) b = Math.max(LY0, arch(squeeze(x, b), FX)); const y = crispY(b, LY1, v, x), X = squeeze(x, y); return [X, y, s * halfW(X, y)]; };
+    const f3 = (u, v) => { const x = ux(u), [yS, zE] = topEdge(x); if (v <= .4) { const y = lerp(LY1, yS, v / .4); return [x, y, s * halfW(x, y)]; } const a = (v - .4) / .6 * Math.PI / 2, zs = halfW(x, yS); return [x, yS + .052 * Math.sin(a), s * (zE + Math.max(.002, zs - zE) * Math.cos(a))]; };
+    const half = (a, b) => { const X = Array.from({ length: 15 }, (_, i) => lerp(a, b, i / 14)), g = (u, v) => { const x = lerp(a, b, u), y = lerp(floorY(x), LY0, v); return [x, y, s * halfW(x, y)]; }; return shell(g, X.map(x => (x - a) / (b - a)), [0, .1, .25, .45, .65, .85, 1], { thick: .016, from: [1.8, .9, 0], nrm: N(g) }); };
+    const dA = ARW * (1 - ((LY0 - .004 - ARB) / ARH) ** ARN) ** (1 / ARN);
+    add(id, 'paint', [half(1.202, FX - dA), half(FX + dA, 2.302), half(2.300, 2.606), shell(f2, US, VR, { thick: .016, from: [1.8, .9, 0], nrm: N(f2) }), shell(f3, US, [0, .2, .4, .48, .56, .64, .72, .80, .88, .94, 1], { thick: .016, from: [1.8, .9, 0], nrm: (u, v) => v > .401 ? null : N(f3)(u, v) })]);
     add(id, 'paint', flare(FX, s, 1.206, 2.318));
     // side vent with the badge
     const vent = (y0, y1, a0, a1, b0, b1, off) => shell((u, v) => { const y = lerp(y0, y1, v), x = lerp(lerp(a0, b0, v), lerp(a1, b1, v), u); return [x, y, s * (halfW(x, y) + off)]; }, 4, 6, { thick: .012, from: [1.3, 1, 0] });
@@ -356,56 +363,99 @@ export function buildTruck() {
     add('lightsR', 'lamp', tl(.011, .995, 1.05, .12, .66));
   }
 
-  /* front end */
+  /* front end, XL trim: black hexagonal grille, reflector lamps, black bumper */
+  // point on the nose at |z|, height y, pushed out along the surface normal
+  const fp = (s, z, y, off, plan = planX, rk = .04) => { const d = .005, nx = (plan(z + d) - plan(Math.max(0, z - d))) / (z < d ? d + z : 2 * d), l = Math.hypot(1, nx); return [plan(z) - rk * (y - .9) * (1 - smooth(.70, .90, z)) + off / l, y, s * (z - off * nx / l)]; };
+  const zp = (z, y, off, plan, rk) => fp(z < 0 ? -1 : 1, Math.abs(z), y, off, plan, rk);
+  const soft = (pts, n = 2) => { let p = pts; for (let k = 0; k < n; k++) { const q = []; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; q.push([lerp(a[0], b[0], .25), lerp(a[1], b[1], .25)], [lerp(a[0], b[0], .75), lerp(a[1], b[1], .75)]); }); p = q; } return p; };
+  // closed moulding between two loops; prof: [across 0..1, offset]
+  const loop = (A, B, prof, o = {}) => { // long edges are split so they follow the curve of the nose
+    const a = [], b = []; A.forEach((p, i) => { const q = A[(i + 1) % A.length], r = B[i], t = B[(i + 1) % A.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / .05)); for (let k = 0; k < n; k++) { a.push([lerp(p[0], q[0], k / n), lerp(p[1], q[1], k / n)]); b.push([lerp(r[0], t[0], k / n), lerp(r[1], t[1], k / n)]); } });
+    const N = a.length, m = prof.length - 1;
+    return shell((u, v) => { const i = Math.round(u * N) % N, j = Math.round(v * m); return zp(lerp(a[i][0], b[i][0], prof[j][0]), lerp(a[i][1], b[i][1], prof[j][0]), prof[j][1], o.plan, o.rk); }, N, m, { thick: .004, from: [1.5, 1, 0], open: true });
+  };
+  const flat = (z0, z1, y0, y1, off, nz = 12, ny = 2, th = .012, o = {}) => shell((u, v) => { const y = lerp(y0, y1, v), a = typeof z0 === 'function' ? z0(y) : z0, b = typeof z1 === 'function' ? z1(y) : z1; return zp(lerp(a, b, u), y, typeof off === 'function' ? off(u, v) : off, o.plan, o.rk); }, nz, ny, { thick: th, from: [1.5, 1, 0] });
+
   def('grille', [.95, .05, 0], .0, .26);
-  const Zg = .555, gy0 = .835, gy1 = 1.212;
-  const gTop = z => 1.250 - .036 * smooth(.15, .555, Math.abs(z)), gBot = z => gy0 + .030 * smooth(.40, .555, Math.abs(z));
-  const strip = (z0, z1, a, b, nz, off, th = .035) => shell((u, v) => { const z = lerp(z0, z1, u), y = lerp(a(z), b(z), v); return [planX(Math.abs(z)) + off - .04 * (y - .9), y, z]; }, nz, 2, { thick: th, from: [0, 1, 0] });
-  add('grille', 'black', strip(-Zg, Zg, gBot, gTop, 24, -.055));
-  const slats = [];
-  for (let i = 0; i < 9; i++) slats.push(strip(-Zg + .02, Zg - .02, () => gy0 + .045 + i * .042, () => gy0 + .056 + i * .042, 20, -.020, .03));
-  for (let i = 0; i < 27; i++) { const z = -.52 + i * .04; slats.push(box(.018, .34, .008, [planX(Math.abs(z)) - .040, 1.02, z], [0, 0, .04])); }
-  add('grille', 'gloss', slats);
-  add('grille', 'gloss', [strip(-Zg, Zg, z => gTop(z) - .034, gTop, 28, .006, .05), strip(-Zg, Zg, gBot, z => gBot(z) + .034, 28, .006, .05), strip(Zg - .036, Zg, gBot, gTop, 2, .006, .05), strip(-Zg, -Zg + .036, gBot, gTop, 2, .006, .05), strip(-Zg, Zg, () => .985, () => 1.068, 28, .004, .04)]);
-  add('grille', 'chrome', [strip(-Zg + .01, Zg - .01, () => 1.060, () => 1.076, 28, .012, .02), strip(-Zg + .01, Zg - .01, () => .977, () => .993, 28, .012, .02)]);
-  add('grille', 'letters', place(f150(.006), [2.752, .999, .165], [0, Math.PI / 2, 0], [.108, .056, 1]));
-  add('grille', 'black', [front(1, -.78, .78, .745, .850, 24, 2, -.035), front(1, -.70, .70, 1.20, 1.235, 24, 1, -.05)]);
+  { const cut = p => p.flatMap((a, i) => { const b = p[(i + 1) % p.length], c = p[(i + p.length - 1) % p.length], q = t => { const l = Math.hypot(t[0] - a[0], t[1] - a[1]), k = Math.min(.4, .018 / l); return [lerp(a[0], t[0], k), lerp(a[1], t[1], k)]; }; return [q(c), q(b)]; });
+    const hex = (h, y0, y1, c, d) => [[-h + c, y1], [h - c, y1], [h, y1 - d], [h, y0 + d], [h - c, y0], [-h + c, y0], [-h, y0 + d], [-h, y1 - d]];
+    const O = hex(.545, .856, 1.236, .085, .085), I = hex(.487, .908, 1.184, .068, .068);
+    const O2 = hex(.500, .958, 1.128, .045, .045), I2 = hex(.458, .996, 1.090, .026, .026);
+    const P1 = [[0, -.050], [0, .003], [.10, .012], [.72, .012], [.86, .002], [1, -.060]], P2 = [[0, -.055], [0, -.006], [.18, .006], [.80, .006], [1, -.008], [1, -.055]];
+    add('grille', 'plastic', [loop(soft(cut(O), 1), soft(cut(I), 1), P1), loop(soft(cut(O2), 1), soft(cut(I2), 1), P2)]);
+    add('grille', 'black', [flat(-.53, .53, .875, 1.215, -.062, 24, 4), flat(-.69, .69, .845, 1.262, -.074, 30, 3)]);
+    const S = [];
+    for (const y of [1.156, 1.043, .932]) { const h = y > 1.1 || y < .95 ? .46 : .445; S.push(flat(-h, h, y - .006, y + .006, -.034, 24, 1)); for (let i = -4; i <= 4; i++) { if (Math.abs(i) < 1.5 && y > 1 && y < 1.1) continue; const z = i * .098 + (y > 1 && y < 1.1 ? .02 * Math.sign(i) : 0); S.push(flat(z - .037, z + .037, y - .015, y + .015, -.024, 4, 2, .02)); } }
+    add('grille', 'plastic', S);
+    add('grille', 'liner', S.length ? [1.156, 1.043, .932].flatMap(y => [-4, -3, -2, -1, 0, 1, 2, 3, 4].filter(i => !(Math.abs(i) < 1.5 && y > 1 && y < 1.1)).map(i => { const z = i * .098 + (y > 1 && y < 1.1 ? .02 * Math.sign(i) : 0); return flat(z - .026, z + .026, y - .006, y + .006, -.0225, 2, 1, .004); })) : []);
+    // name plate in the middle, where the maker's badge would be
+    add('grille', 'plastic', flat(-.110, .110, 1.000, 1.088, .004, 10, 3, .05));
+    add('grille', 'letters', place(f150(.005), [planX(0) - .04 * .14 + .003, 1.022, .092], [0, Math.PI / 2, 0], [.060, .044, 1]));
+    for (const s of [-1, 1]) { // stepped wings between grille and lamp
+      const w = (y0, y1, off) => shell((u, v) => { const p = fp(s, lerp(.520, .664, u), lerp(y0, y1, v), off); return p; }, 8, 2, { thick: .03, from: [1.5, 1, 0] });
+      add('grille', 'plastic', [w(1.106, 1.200, -.006), w(1.000, 1.092, .002), w(.876, .986, -.006), w(.870, 1.205, -.022)]);
+    }
+    add('grille', 'paint', shell((u, v) => { const z = lerp(-.722, .722, u), y = lerp(.752, .866, v); return zp(z, y, .0012); }, 40, 4, { thick: .02, from: [1.5, 1, 0], nrm: u => { const z = lerp(-.722, .722, u), a = Math.abs(z), d = .004; return [1, 0, -Math.sign(z) * (planX(a + d) - planX(Math.max(0, a - d))) / (a < d ? a + d : 2 * d)]; } }));
+  }
 
   def('lightsF', [.80, 0, 0], .0, .24);
-  const zz = Array.from({ length: 19 }, (_, i) => 1 - (1 - i / 18) ** 1.5), hy0 = .846, hy1 = 1.218;
-  const zEnd = y => lerp(.862, .966, clamp((y - hy0) / (hy1 - hy0)) ** .9);
+  const hy0 = .860, hy1 = 1.212, HZ = .668, zEnd = y => zEndL(y);
   for (const s of [-1, 1]) {
-    const L = (g0, g1, y0, y1, off, th = .02) => shell((u, v) => { const y = lerp(y0, y1, v), e = zEnd(y), a = typeof g0 === 'function' ? g0(e, y) : g0, b = typeof g1 === 'function' ? g1(e, y) : g1, z = lerp(a, b, u), d = .006; const nx = (planX(z + d) - planX(z - d)) / (2 * d), l = Math.hypot(1, nx); return [planX(z) - .04 * (y - .9) * (1 - smooth(.75, .92, z)) + off / l, y, s * (z - off * nx / l)]; }, zz, 5, { thick: th, from: [1.7, 1, 0] });
-    add('lightsF', 'gloss', L(.560, e => e + .004, hy0 - .004, hy1 + .004, .013, .045));
-    add('lightsF', 'drl', [L(.575, e => e - .010, 1.190, 1.208, .017, .012), L(e => e - .046, e => e - .010, .858, 1.206, .017, .012), L(.690, e => e - .010, .856, .876, .017, .012)]);
-    add('lightsF', 'amber', L(e => e - .066, e => e - .054, .885, 1.18, .016, .010));
-    for (const [y0, y1] of [[1.050, 1.168], [.896, 1.010]]) for (const [z0, z1] of [[.582, .684], [.698, .795]]) {
-      add('lightsF', 'chrome', [L(z0, z1, y0, y0 + .008, .018, .010), L(z0, z1, y1 - .008, y1, .018, .010), L(z0, z0 + .008, y0, y1, .018, .010), L(z1 - .008, z1, y0, y1, .018, .010)]);
-      add('lightsF', 'lamp', L(z0 + .016, z1 - .016, y0 + .018, y1 - .018, .018, .010));
-      const zc = (z0 + z1) / 2, yc = (y0 + y1) / 2; add('lightsF', 'disc', L(zc - .003, zc + .003, y0 + .018, y1 - .018, .020, .006)); }
-    add('lightsF', 'chrome', L(.575, e => e - .058, 1.026, 1.034, .017, .010));
-    add('lightsF', 'lens', L(.560, e => e + .004, hy0 - .004, hy1 + .004, .026, .003));
+    const L = (g0, g1, y0, y1, off, nu = 10, nv = 6, th = .006) => shell((u, v) => { const y = lerp(y0, y1, v), a = typeof g0 === 'function' ? g0(y) : g0, b = typeof g1 === 'function' ? g1(y) : g1; return fp(s, lerp(a, b, u), y, typeof off === 'function' ? off(u, v) : off); }, nu, nv, { thick: th, from: [1.6, 1, 0] });
+    const rimZ = .010;
+    // recessed bucket: floor and walls
+    add('lightsF', 'reflector', L(HZ, y => zEnd(y), hy0, hy1, -.052, 16, 8));
+    const wall = (f, n) => shell((u, v) => { const [z, y] = f(u); return fp(s, z, y, lerp(-.052, .003, v)); }, n, 2, { thick: .006, from: fp(s, .80, 1.04, .1) });
+    add('lightsF', 'reflector', [wall(u => [HZ, lerp(hy0, hy1, u)], 6), wall(u => [zEnd(lerp(hy0, hy1, u)), lerp(hy0, hy1, u)], 10), wall(u => [lerp(HZ, zEnd(hy0), u), hy0], 8), wall(u => [lerp(HZ, zEnd(hy1), u), hy1], 12)]);
+    // bowls with a real curve; r runs from the centre to the edge
+    const bowl = (z0, z1, y0, y1, dep) => shell((u, v) => { const a = u * 2 - 1, b = v * 2 - 1, r = Math.min(1, (Math.abs(a) ** 3 + Math.abs(b) ** 3) ** (1 / 3)), y = lerp(y0, y1, v), e = typeof z1 === 'function' ? z1(y) : z1; return fp(s, lerp(z0, e, u), y, -.010 - dep * Math.sqrt(1 - r * r * .98) + .0014 * Math.cos(a * 22)); }, 22, 14, { thick: .003, from: [1.4, 1, 0] });
+    const eU = y => zEnd(y) - .092;
+    add('lightsF', 'reflector', [bowl(HZ + .016, eU, 1.082, 1.196, .040), bowl(HZ + .016, eU, .876, 1.030, .042)]);
+    // bright divider bars
+    add('lightsF', 'chrome', [L(HZ + .002, HZ + .016, hy0 + .004, hy1 - .004, -.004, 2, 8), L(HZ + .010, eU, 1.074, 1.084, -.004, 10, 1), L(HZ + .010, eU, 1.028, 1.038, -.004, 10, 1), L(HZ + .010, y => zEnd(y) - .006, 1.196, 1.208, -.004, 14, 1), L(HZ + .010, y => zEnd(y) - .006, .864, .876, -.004, 10, 1), L(y => zEnd(y) - .094, y => zEnd(y) - .078, .872, 1.200, -.004, 2, 10)]);
+    // turn signal strip with ribs
+    add('lightsF', 'amber', [L(HZ + .016, eU, 1.038, 1.074, -.016, 10, 1), ...Array.from({ length: 13 }, (_, i) => { const z = HZ + .024 + i * .0125; return L(z, z + .006, 1.040, 1.072, -.011, 1, 1, .005); })]);
+    // light guide down the outer edge, side marker behind it
+    add('lightsF', 'guide', [L(y => zEnd(y) - .072, y => zEnd(y) - .038, .876, 1.198, (u, v) => -.018 + .010 * Math.sin(u * Math.PI), 6, 12)]);
+    add('lightsF', 'amber', L(y => zEnd(y) - .030, y => zEnd(y) - .005, 1.030, 1.176, -.010, 3, 6));
+    add('lightsF', 'reflector', L(y => zEnd(y) - .032, y => zEnd(y) - .004, .872, 1.022, -.014, 3, 6));
+    // bulbs
+    for (const [y, m, r] of [[1.140, 'lamp', .016], [.955, 'lamp', .014]]) { const z = (HZ + .016 + eU(y)) / 2, p = fp(s, z, y, -.030), q = fp(s, z, y, -.012); add('lightsF', m, ball(r, p)); add('lightsF', 'chrome', ball(r * .72, q, [.7, 1, 1])); }
+    // clear outer lens, slightly domed, and the dark seal round it
+    add('lightsF', 'lens', L(HZ - .002, y => zEnd(y) + .002, hy0 - .002, hy1 + .002, (u, v) => .003 + .010 * (1 - (u * 2 - 1) ** 4) * (1 - (v * 2 - 1) ** 4), 20, 12, .002));
+    const A = [[HZ - .006, hy0 - .006], [zEnd(hy0) + .006, hy0 - .006]], n = 10, out = [], inn = []; // seal loop, wound inner bottom -> outer -> top
+    const ring = d => { const p = []; for (let i = 0; i <= 8; i++) p.push([lerp(HZ - d, zEnd(hy0) + d, i / 8), hy0 - d]); for (let i = 1; i <= n; i++) { const y = lerp(hy0 - d, hy1 + d, i / n); p.push([zEnd(clamp(y, hy0, hy1)) + d, y]); } for (let i = 1; i <= 12; i++) p.push([lerp(zEnd(hy1) + d, HZ - d, i / 12), hy1 + d]); for (let i = 1; i < 8; i++) p.push([HZ - d, lerp(hy1 + d, hy0 - d, i / 8)]); return p; };
+    const r0 = ring(.007), r1 = ring(-.001);
+    add('lightsF', 'black', shell((u, v) => { const i = Math.round(u * r0.length) % r0.length, j = Math.round(v * 3), q = [[0, -.02], [0, .002], [1, .003], [1, -.02]][j]; return fp(s, lerp(r0[i][0], r1[i][0], q[0]), lerp(r0[i][1], r1[i][1], q[0]), q[1]); }, r0.length, 3, { thick: .002, from: [1.5, 1, 0], open: true }));
+    // bright strip that runs from the lamp under the hood lip
+    add('lightsF', 'chrome', L(.545, HZ - .004, 1.205, 1.213, .001, 6, 1, .006));
   }
 
   def('bumperF', [1.15, -.12, 0], .0, .28);
-  const bz = Array.from({ length: 45 }, (_, i) => { const t = i / 22 - 1; return (Math.sign(t) * (1 - (1 - Math.abs(t)) ** 1.35) + 1) / 2; });
-  // profile: list of [y, setback] pairs keeps the faces flat with hard edges
-  const bumper = (prof, zm, th = .02) => shell((u, v) => { const z = (u * 2 - 1) * zm, f = v * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(f)), k = f - i; return [planB(Math.abs(z)) - lerp(prof[i][1], prof[i + 1][1], k), lerp(prof[i][0], prof[i + 1][0], k), z]; }, bz, prof.length - 1, { thick: th, from: [1.6, .7, 0] });
-  add('bumperF', 'chrome', bumper([[.600, .016], [.610, .002], [.625, 0], [.735, .004], [.752, .010], [.768, .030]], .978));
-  add('bumperF', 'black', [bumper([[.768, .030], [.774, .060], [.772, .12]], .955, .01), bumper([[.420, .050], [.440, .022], [.590, .012], [.604, .020]], .972), bumper([[.335, .130], [.350, .080], [.425, .045]], .92),
-    front(1, -.40, .40, .470, .585, 16, 2, .002, { plan: z => planB(z) - .012, rake: 0, thick: .02 }),
-    ...[-1, 1].map(s => front(s, .66, .90, .600, .715, 10, 3, .003, { plan: planB, rake: .03, thick: .02 })), rbox(.02, .115, .33, .006, [2.804, .675, 0])]);
-  add('bumperF', 'gloss', Array.from({ length: 4 }, (_, i) => front(1, -.385, .385, .488 + i * .024, .496 + i * .024, 16, 1, .006, { plan: z => planB(z) - .010, rake: 0, thick: .01 })));
-  add('bumperF', 'lamp', [-1, 1].map(s => front(s, .72, .84, .638, .676, 6, 2, .008, { plan: planB, rake: .03, thick: .01 })));
-  add('bumperF', 'letters', rbox(.006, .10, .30, .003, [2.818, .675, 0]));
-  add('bumperF', 'black', place(f150(.004), [2.8205, .650, .12], [0, Math.PI / 2, 0], [.078, .05, 1]));
-  add('bumperF', 'steel', [-1, 1].map(s => tube([[2.70, .50, s * .47], [2.765, .498, s * .47], [2.79, .478, s * .47], [2.765, .456, s * .47], [2.70, .456, s * .47]], .012, 24)));
-  add('bumperF', 'frame', [box(.06, .13, 1.3, [2.55, .66, 0]), box(.12, .09, .09, [2.52, .62, .40]), box(.12, .09, .09, [2.52, .62, -.40])]);
+  { const a = Math.abs, yT = z => { z = a(z); return .806 - .094 * smooth(.47, .60, z) + .058 * smooth(.84, .93, z); };
+    const bzs = [0, .12, .24, .36, .44, .47, .50, .53, .56, .60, .64, .70, .76, .82, .85, .875, .90, .93, .95, .965, .975, .984], us = [...bzs.slice(1).reverse().map(z => -z), ...bzs].map(z => (z / .984 + 1) / 2);
+    const face = (prof, th = .02) => shell((u, v) => { const z = (u * 2 - 1) * .984, j = Math.round(v * (prof.length - 1)), [h, o] = prof[j], y = typeof h === 'function' ? h(z) : h; return zp(z, y, o, planB, .02); }, us, prof.length - 1, { thick: th, from: [1.5, .7, 0] });
+    add('bumperF', 'bumper', face([[.515, -.030], [.530, -.004], [.560, .002], [z => yT(z) - .030, .002], [z => yT(z) - .010, -.004], [z => yT(z), -.022], [z => yT(z) + .002, -.085]]));
+    add('bumperF', 'plastic', [flat(-.95, .95, .690, .815, -.060, 40, 2, .02, { plan: planB, rk: .02 }),
+      shell((u, v) => { const z = (u * 2 - 1) * .955, p = [[.340, -.090], [.352, -.050], [.420, -.030], [.500, -.020], [.522, -.034]][Math.round(v * 4)]; return zp(z, p[0], p[1], planB, .02); }, us, 4, { thick: .02, from: [1.5, .7, 0] })]);
+    for (const s of [-1, 1]) { // lower air slots: dark trapezoid with three slats
+      const zi = y => .215, zo = y => lerp(.560, .445, (y - .578) / .130);
+      const T = (g0, g1, y0, y1, off, th = .01) => shell((u, v) => { const y = lerp(y0, y1, v); return fp(s, lerp(g0(y), g1(y), u), y, off, planB, .02); }, 10, 2, { thick: th, from: [1.5, .7, 0] });
+      add('bumperF', 'black', T(zi, zo, .578, .708, .0035));
+      for (let i = 0; i < 3; i++) add('bumperF', 'plastic', T(y => .232, y => zo(y) - .018, .590 + i * .040, .614 + i * .040, .010, .014));
+      add('bumperF', 'black', T(y => .300, y => .400, .440, .466, -.022)); // tow hook opening
+      add('bumperF', 'steel', tube([fp(s, .325, .453, -.05, planB), fp(s, .325, .453, .004, planB), fp(s, .350, .453, .018, planB), fp(s, .375, .453, .004, planB), fp(s, .375, .453, -.05, planB)], .009, 20));
+    }
+    add('bumperF', 'black', rbox(.014, .130, .345, .005, [2.808, .672, 0]));
+    add('bumperF', 'letters', rbox(.006, .112, .318, .003, [2.816, .672, 0]));
+    add('bumperF', 'black', place(f150(.003), [2.819, .645, .125], [0, Math.PI / 2, 0], [.082, .054, 1]));
+    add('bumperF', 'frame', [box(.06, .13, 1.3, [2.50, .66, 0]), box(.12, .09, .09, [2.48, .62, .40]), box(.12, .09, .09, [2.48, .62, -.40])]);
+  }
 
   def('bumperR', [-1.15, -.12, 0], .02, .28);
   { const PR = [[.545, .040], [.560, .010], [.700, 0], [.765, .004], [.785, .022]];
     const rb = (z0, z1, prof, off, us) => [-1, 1].map(s => shell((u, v) => { const z = lerp(z0, z1, u), f = v * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(f)), k = f - i, c = Math.max(0, (z - .82) / .17); return [-3.080 + .30 * c ** 2.4 + lerp(prof[i][1], prof[i + 1][1], k) - off, lerp(prof[i][0], prof[i + 1][0], k), s * z]; }, us, prof.length - 1, { thick: .02, from: [-2.4, .7, 0] }));
-    add('bumperR', 'chrome', rb(.34, .992, PR, 0, [0, .2, .4, .6, .72, .78, .84, .88, .92, .96, .98, 1]));
+    add('bumperR', 'bumper', rb(.34, .992, PR, 0, [0, .2, .4, .6, .72, .78, .84, .88, .92, .96, .98, 1]));
     add('bumperR', 'black', [...rb(.36, .955, [[.785, .010], [.795, .03], [.798, .13]], 0, [0, .3, .6, .8, .9, 1]), rbox(.03, .20, .70, .01, [-3.050, .665, 0]), rbox(.13, .02, .66, .008, [-3.0, .770, 0]), rbox(.10, .09, 1.5, .02, [-2.96, .54, 0])]);
     add('bumperR', 'letters', rbox(.006, .115, .33, .003, [-3.068, .675, 0]));
     add('bumperR', 'black', place(f150(.004), [-3.0715, .650, -.125], [0, -Math.PI / 2, 0], [.082, .05, 1])); }
@@ -584,7 +634,7 @@ export function buildTruck() {
   truck.setWheels = (rim, tyreKey) => {
     for (const id of ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR']) {
       const P = parts[id]; P.spin.clear(); P.meshes.length = 0;
-      const [r, nuts, barrel] = wheelRim(rim), dark = rim !== 'stock';
+      const [r, nuts, barrel] = wheelRim(rim), dark = rim === 'sport' || rim === 'bead';
       for (const [g, m] of [[wheelTyre(tyreKey), 'rubber'], [r, dark ? 'rimDark' : 'rim'], [nuts, 'chrome'], [barrel, 'barrel']]) {
         const me = new THREE.Mesh(g, mats[m]); me.userData = { part: id, mat: m, shared: true }; me.castShadow = me.receiveShadow = true;
         if (P.s < 0) me.rotation.y = Math.PI; P.spin.add(me); P.meshes.push(me);
@@ -622,6 +672,6 @@ export function buildTruck() {
   // pairs move apart sideways as well
   const spread = { mirrors: .55, liners: .55, turbos: .35, armsF: .45, coilovers: .45, brakesF: .55, brakesR: .55, leaf: .40, shocksR: .35, halfshafts: .30 };
   function splitLR(p, k) { const d = spread[p.id]; if (!d) return; for (const n in p.nodes) { const s = n.endsWith('R') ? 1 : n.endsWith('L') ? -1 : 0; if (s) p.nodes[n].position.z = p.nodes[n].userData.pivot[2] + s * d * k; } }
-  truck.setWheels('stock', 'stock'); truck.pose();
+  truck.setWheels('steel', 'stock'); truck.pose();
   return truck;
 }
